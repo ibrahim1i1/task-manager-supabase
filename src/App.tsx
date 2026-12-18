@@ -10,7 +10,9 @@ interface Todo {
 export default function App() {
 
 
-  const [todos, setTodos] = useState<Todo[]>([])
+  const [todos, setTodos] = useState<Todo[]>([]);
+  const [title, setTitle] = useState<string>('');
+  const [isAdding, setIsAdding] = useState<boolean>(false);
 
   useEffect(() => {
     async function getTodos() {
@@ -22,11 +24,42 @@ export default function App() {
     getTodos()
   }, [])
 
+  async function handleAdd() {
+    if (title.trim() === '') return;
+    setIsAdding(true);
+
+    const { data, error } = await supabase 
+    .from('todos')
+    .insert([{title, completed: false}])
+    .select();
+
+    if (error) {
+      console.error('Error adding todo:', error)
+    } else if (data) {
+      setTodos((prev) => [...prev, data[0]]);
+      setTitle('');
+    }
+    setIsAdding(false);
+  }
+
+
   return (
-    <ul>
+    <div>
+      <input type="text"
+      value={title}
+      onChange={(e) => setTitle(e.target.value)}
+      placeholder='Add a new task...'
+      />
+
+      <button onClick={handleAdd}>
+        {isAdding ? 'Adding' : 'Add'}
+      </button>
       {todos.map((todo) => (
-        <li key={todo.id}>{todo.title}</li>
+        <div key={todo.id}>
+          <h2>{todo.title}</h2>
+
+        </div>
       ))}
-    </ul>
+    </div>
   )
 }
