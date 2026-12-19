@@ -13,6 +13,7 @@ export default function App() {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [title, setTitle] = useState<string>('');
   const [isAdding, setIsAdding] = useState<boolean>(false);
+  const [idLoading, setIdLoading] = useState<boolean>(false);
 
   useEffect(() => {
     async function getTodos() {
@@ -28,10 +29,10 @@ export default function App() {
     if (title.trim() === '') return;
     setIsAdding(true);
 
-    const { data, error } = await supabase 
-    .from('todos')
-    .insert([{title, completed: false}])
-    .select();
+    const { data, error } = await supabase
+      .from('todos')
+      .insert([{ title, completed: false }])
+      .select();
 
     if (error) {
       console.error('Error adding todo:', error)
@@ -42,22 +43,64 @@ export default function App() {
     setIsAdding(false);
   }
 
+  async function handleToggle(id: number, currentCompleted: boolean) {
+    const { data, error } = await supabase
+      .from('todos')
+      .update({ completed: !currentCompleted })
+      .eq('id', id)
+      .select();
+
+    if (error) {
+      console.error('Error updating todo:', error);
+    } else if (data) {
+      setTodos((prev) =>
+        prev.map((todo) => (todo.id === id ? data[0] : todo))
+      );
+    }
+  }
+
+  async function handleDelete(id: number) {
+    const { error } = await supabase
+      .from('todos')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      console.error('Error deleting todo', error);
+    } else {
+      setTodos((prev) => prev.filter((todo) => todo.id !== id));
+    }
+  }
+
 
   return (
-    <div>
+    <div className='bg-black min-h-screen text-white'>
       <input type="text"
-      value={title}
-      onChange={(e) => setTitle(e.target.value)}
-      placeholder='Add a new task...'
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder='Add a new task...'
       />
 
       <button onClick={handleAdd}>
         {isAdding ? 'Adding' : 'Add'}
       </button>
       {todos.map((todo) => (
-        <div key={todo.id}>
-          <h2>{todo.title}</h2>
+        <div
+          className='flex gap-2'
+          key={todo.id}>
+            
+          <input type="checkbox"
+            checked={todo.completed}
+            onChange={() => handleToggle(todo.id, todo.completed)}
+          />
+          <h2 className={todo.completed ? 'line-through text-gray-400' : ''}>{todo.title}</h2>
 
+          <button
+          onClick={() => handleDelete(todo.id)}
+           className={`cursor-pointer`}
+           >
+            Delete
+          </button>
         </div>
       ))}
     </div>
