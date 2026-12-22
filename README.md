@@ -3,7 +3,7 @@
 A simple full-stack Task Manager built with **React**, **TypeScript**, **Tailwind CSS**, and **Supabase** (with Email/Password & Google OAuth authentication).
 
 ## Live Demo
-[View Live Project](https://task-manager-supabase-y27p-lv2ilxoak-ibrahim-say.vercel.app)
+[View Live Project](https://task-manager-supabase-y27p.vercel.app/)
 
 ## Features
 - User authentication (Email/Password & Google Sign-In)
