@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './utils/supabase'
+import type { Session } from '@supabase/supabase-js';
+import Auth from './Auth';
 
 interface Todo {
   id: number;
@@ -8,7 +10,8 @@ interface Todo {
 }
 
 export default function App() {
-
+  const [session, setSession] = useState<Session | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
 
   const [todos, setTodos] = useState<Todo[]>([]);
   const [title, setTitle] = useState<string>('');
@@ -17,7 +20,13 @@ export default function App() {
   const [togglingId, setTogglingId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
+
   useEffect(() => {
+    if (!session) {
+      setTodos([]);
+      return;
+    }
+
     async function getTodos() {
       setLoading(true);
       const { data, error } = await supabase.from('todos').select('*');
@@ -27,7 +36,7 @@ export default function App() {
     }
 
     getTodos()
-  }, [])
+  }, [session])
 
   async function handleAdd() {
     if (title.trim() === '') return;
@@ -80,6 +89,33 @@ export default function App() {
     setDeletingId(null);
   }
 
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setAuthLoading(false);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+
+  if (authLoading) {
+    return (
+      <div className='bg-black min-h-screen text-white flex items-center justify-center'>
+        <div className='w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin' />
+      </div>
+    );
+  }
+
+if (!session) {
+    return <Auth />;
+  }
+
+
 
   return (
     <div className='bg-black min-h-screen text-white flex justify-center px-4 py-12'>
@@ -94,11 +130,19 @@ export default function App() {
               Powered by React, Typescript & Supabase
             </p>
           </div>
-          {!loading && (
-            <span className='text-xs font-medium bg-zinc-800 text-zinc-300 px-3 py-1 rounded-full border border-zinc-700'>
-              {todos.filter((t) => t.completed).length} / {todos.length} Done
-            </span>
-          )}
+          <div className='flex justify-between items-center gap-2'>
+            {!loading && (
+              <span className='text-xs font-medium bg-zinc-800 text-zinc-300 px-3 py-1 rounded-full border border-zinc-700'>
+                {todos.filter((t) => t.completed).length} / {todos.length} Done
+              </span>
+            )}
+            <button
+              onClick={() => supabase.auth.signOut()}
+              className='text-xs font-medium text-zinc-400 hover:text-white border border-zinc-700 hover:border-zinc-500 px-3 py-1 rounded-full transition cursor-pointer'
+            >
+              Sign Out
+            </button>
+          </div>
         </div>
 
         {/*Add form*/}
